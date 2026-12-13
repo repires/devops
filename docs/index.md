@@ -13,14 +13,16 @@ parent: Installing the management hub only
 
 This enables you to quickly set up a host with all of the Open Horizon components to facilitate learning and doing development.
 
+**Note:** In Open Horizon, the "Exchange" refers to the Management Hub. Commands such as `hzn exchange ...` interact with resources stored in the Management Hub.
+
 Read the notes and then run the following command to deploy the Horizon components on your current host.
 
 **Notes:**
 
 - For information about the requirements for installing the management hub, see [System requirements](../../hub/requirements.md).
 - This script is not yet compatible with Docker installed via Snap. If Docker has already been installed via Snap, remove the existing Docker snap and allow the script to reinstall the latest version of Docker.
-- The {{site.data.keyword.macOS_notm}} support is considered **experimental** due to this [docker bug](https://github.com/docker/for-mac/issues/3499). Making some of the recommended changes to my Docker version and settings enables progress past the problem.
-- Support for Windows Subsystem for Linux (WSL 1&2) should also considered **experimental** at this time. WSL2's Ubuntu is based on `init.d` instead of the `systemd` used in standard Ubuntu distributions. The Open Horizon Agent requires `systemd` support so workarounds will simulate systemd usiing [this script](https://gist.githubusercontent.com/djfdyuruiry/6720faa3f9fc59bfdf6284ee1f41f950/raw/952347f805045ba0e6ef7868b18f4a9a8dd2e47a/install-sg.sh). This technique may not be stable and reliable.
+- The {{site.data.keyword.macOS_notm}} support is considered **experimental** due to earlier [Docker bugs](https://github.com/docker/for-mac/issues/3499) that are now resolved. The deployment may still be unstable on macOS.
+- Windows Subsystem for Linux (WSL2) is supported via the [Windows WSL2 installation instructions](WSL.md). The Open Horizon Agent requires `systemd` so follow the WSL2 setup guidance to enable systemd support.
 - Deployments can be customized by overriding environment variables in [deploy-mgmt-hub.sh](https://github.com/open-horizon/devops/blob/master/mgmt-hub/deploy-mgmt-hub.sh). The variables can be found near the top of the script, right after the usage message and command line parsing code.
 All `*_PW` and `*_TOKEN` environment variables and variables in the form `VAR_NAME=${VAR_NAME:-defaultvalue}` can be overridden.
 - You can publish your own custom sample services during deployment by setting the `BYO_SAMPLES` environment variable to point to a text file that contains GitHub URLs of your service repositories. For detailed instructions, see the [Using Custom Sample Services](../../hub/custom_samples.md).
@@ -35,19 +37,10 @@ As **root** run:
 curl -sSL https://raw.githubusercontent.com/open-horizon/devops/master/mgmt-hub/deploy-mgmt-hub.sh | bash
 ```
 
-### <a id="setup-vm-requirements">System Requirements</a>
 
-The All-in-One environment is intended for use on devices or virtual machines with **at least 4GB RAM and 20GB of storage space**.
+## What To Do Next
 
-For information about the requirements for installing the management hub, see [System requirements](../../hub/requirements.md).
-
-If you wish to use the All-in-One environment in a virtual machine, please read the [VM setup notes](#setup-vm) further down for details.
-
-### <a id="all-in-one-what-next">What To Do Next</a>
-
-#### Run the Automated Tests
-
-After the Horizon components have been successfully deployed, you can verify that all components are functioning correctly by running the automated tests. Before doing that, you must set the variables for any passwords and tokens that `deploy-mgmt-hub.sh` generated (displayed in its output), and any variables that you overrode. You can set them one of two ways:
+After the management hub is deployed, you can verify that all components are functioning correctly by running the automated tests. Before doing that, you must set the variables for any passwords and tokens that `deploy-mgmt-hub.sh` generated (displayed in its output), and any variables that you overrode. You can set them one of two ways:
 
 1. Export the variables and then run the tests:
 
@@ -61,106 +54,28 @@ After the Horizon components have been successfully deployed, you can verify tha
    ./test-mgmt-hub.sh -c <config-file>
    ```
 
-If all tests passed, you will see a green `OK` as the last line of output. Next you can manually run the following commands to learn how to use Horizon:
+If all tests passed, you will see a green `OK` as the last line of output.
 
-#### Open Horizon Agent Commands
+After the management hub is deployed, you can use the `hzn` command-line tool to interact with the hub, add edge devices, manage services, and perform administrative tasks.
 
-Note: If you used the `deploy-mgmt-hub.sh -A` flag, the commands in this section won't be available.
+- For agent commands, see [Using the CLI to manage agents](../../agent/config/hzn-cli.md).
+- For exchange commands, see [Exchange CLI](../../exchange/exchange_cli.md).
+- For hub administration commands, see [Management hub admin CLI](../../using-hub/hub-admin-cli.md).
+- To add an edge device, see [Adding edge devices](../../edge/misc/adding_edge_devices.md).
 
-- View the status of your edge node: `hzn node list`
-- View the agreement that was made to run the helloworld edge service example: `hzn agreement list`
-- View the edge service containers that Horizon started: `docker ps`
-- View the log of the helloworld edge service: `hzn service log -f ibm.helloworld`
-- View the Horizon configuration: `cat /etc/default/horizon`
-- View the Horizon agent daemon status: `systemctl status horizon`
-- View the steps performed in the agreement negotiation process: `hzn eventlog list`
-- View the node policy that was set that caused the helloworld service to deployed: `hzn policy list`
+## Pausing or removing the management hub
 
-#### Open Horizon Exchange Commands
+To pause the management hub, run the following command:
 
-To view resources in the Horizon exchange, first export environment variables `HZN_ORG_ID` and `HZN_EXCHANGE_USER_AUTH` as instructed in the output of `deploy-mgmt-hub.sh`. Then you can run these commands:
-
-- View all of the `hzn exchange` sub-commands available: `hzn exchange --help`
-- View the example edge services: `hzn exchange service list IBM/`
-- View the example patterns: `hzn exchange pattern list IBM/`
-- View the example deployment policies: `hzn exchange deployment listpolicy`
-- Verify the policy matching that resulted in the helloworld service being deployed: `hzn deploycheck all -b policy-ibm.helloworld_1.0.0`
-- View your node: `hzn exchange node list`
-- View your user in your org: `hzn exchange user list`
-- Use the verbose flag to view the exchange REST APIs the `hzn` command calls, for example: `hzn exchange user list -v`
-- View the public files in CSS that `agent-install.sh` can use to install/register the agent on edge nodes: `hzn mms -o IBM -u "$HZN_ORG_ID/$HZN_EXCHANGE_USER_AUTH" object list -d -t agent_files`
-- Create an MMS file:
-
-  ```bash
-  cat << EOF > mms-meta.json
-  {
-    "objectID": "mms-file",
-    "objectType": "stuff",
-    "destinationOrgID": "$HZN_ORG_ID",
-    "destinationType": "pattern-ibm.helloworld"
-  }
-  EOF
-  echo -e "foo\nbar" > mms-file
-  hzn mms object publish -m mms-meta.json -f mms-file
-  ```
-
-- View the meta-data of the file: `hzn mms object list -d`
-- Get the file: `hzn mms object download -t stuff -i mms-file -f mms-file.downloaded`
-
-#### Open Horizon Exchange System Org Commands
-
-You can view more resources in the system org by switching to the admin user in that org:
-
-```bash
-export HZN_ORG_ID=IBM   # or whatever org name you customized EXCHANGE_SYSTEM_ORG to
-export HZN_EXCHANGE_USER_AUTH=admin:<password>   # the pw the script displayed, or what you set EXCHANGE_SYSTEM_ADMIN_PW to
+```shell
+hzn dev managementhub pause
 ```
 
-Then you can run these commands:
+To remove the management hub, run the following command:
 
-- View the user in the system org: `hzn exchange user list`
-- View the agbot: `hzn exchange agbot list`
-- View the deployment policies the agbot is serving: `hzn exchange agbot listdeploymentpol agbot`
-- View the patterns the agbot is serving: `hzn exchange agbot listpattern agbot`
-
-#### Open Horizon Hub Admin Commands
-
-The hub admin can manage Horizon organizations (creating, reading, updating, and deleting them). Switch to the hub admin user:
-
-```bash
-export HZN_ORG_ID=root
-export HZN_EXCHANGE_USER_AUTH=hubadmin:<password>   # the pw the script displayed, or what you set EXCHANGE_HUB_ADMIN_PW to
+```shell
+hzn dev managementhub remove
 ```
-
-Then you can run these commands:
-
-- List the organizations: `hzn exchange org list`
-- Create a new organization: `hzn exchange org create -d 'my new org' -a IBM/agbot myneworg`
-- Configure the agbot to be able to use the example services from this org: `hzn exchange agbot addpattern IBM/agbot IBM '*' myneworg`
-- View the patterns the agbot is serving: `hzn exchange agbot listpattern IBM/agbot`
-- View the deployment policies the agbot is serving: `hzn exchange agbot listdeploymentpol IBM/agbot`
-
-#### Adding More Edge Devices
-
-You can install additional edge devices and connect them to this Horizon management hub. To enable this, the management hub needs to be listening on an IP address that is reachable by the edge devices and be using HTTPS (unless your management hub and edge devices are all behind a firewall). If you used the default value for `HZN_LISTEN_IP` (127.0.0.1) and `HZN_TRANSPORT` (http) when you initially installed the management hub, you need to reconfigure it:
-
-```bash
-./deploy-mgmt-hub.sh -S   # stop the mgmt hub services (but keep the data)
-export HZN_LISTEN_IP=<external-ip>   # an IP address the edge devices can reach
-export HZN_TRANSPORT=https
-./deploy-mgmt-hub.sh
-```
-
-Then on each edge node:
-
-```bash
-export HZN_ORG_ID=myorg   # or whatever you customized it to
-export HZN_EXCHANGE_USER_AUTH=admin:<admin-pw>   # use the pw deploy-mgmt-hub.sh displayed
-export HZN_FSS_CSSURL=http://<mgmt-hub-ip>:9443/
-curl -sSL https://github.com/open-horizon/anax/releases/latest/download/agent-install.sh | bash -s -- -i anax: -k css: -c css: -p IBM/pattern-ibm.helloworld -w '*' -T 120
-```
-
-When complete, you can run `hzn exchange node list` to see your new nodes.
 
 ### <a id="try-sdo">Try Out FDO</a>
 
@@ -201,35 +116,6 @@ You will see the script do these steps:
 - Initiate Transfer of Ownership 0 (TO0) protocol.
 - Simulate the booting of this device and completing its ownership transfer. This will also verify the Agent has already been installed, and then register it for the helloworld edge service example.
 
-### <a id="all-in-one-pause">"Pausing" the Horizon management hub services</a>
-
-The Horizon management hub services and edge agent use some CPU even in steady state. If you don't need them for a period of time, you can stop the containers by running:
-
-```bash
-./deploy-mgmt-hub.sh -S
-```
-
-When you want to use the Horizon management hub services and edge agent again, you can start them by running:
-
-```bash
-./deploy-mgmt-hub.sh -s
-```
-
-### <a id="all-in-one-remove">Removing the Horizon management hub services</a>
-
-If you don't need the Horizon management hub services, or you would like to upgrade them, you can stop and remove the containers by running:
-
-```bash
-./deploy-mgmt-hub.sh -SP
-```
-
-To clean up any configuration information from the previous running instance, remove the volume:
-
-```bash
-docker volume prune -af
-```
-
-NOTE: If you do not prune the volume from the previous instance, any new install process may fail or enter an unstable state.
 
 ## <a id="setup-vm">Setting up a VM for the All-in-One Environment</a>
 
